@@ -1,0 +1,273 @@
+<title>기사 이탈 모션 리포트</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: bright 16:9 stage (one idea per scene, big type, caption strip) over a slim player bar and scene buttons. Palette: ink navy, coral = leaving, teal = staying/solution. */
+:root {
+  --page: #E9EEF4;
+  --panel: #F7F9FC;
+  --stage: #FAFBFD;
+  --ink: #0F1B2D;
+  --muted: #5A6B7F;
+  --line: #C3CEDA;
+  --coral: #E5484D;
+  --teal: #0E9F8E;
+  --blue: #2563EB;
+  --amber: #F59E0B;
+  --slate: #CBD5E1;
+  --font: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--page); color: var(--ink); font-family: var(--font); min-height: 100%;
+  padding-block: 16px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.st { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--stage); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+svg { display: block; width: 100%; height: 100%; font-family: var(--font); }
+.ov { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(250,251,253,.72); z-index: 5; }
+.ov[hidden] { display: none; }
+.go { font: inherit; font-weight: 700; font-size: clamp(1rem, 2.4vw, 1.4rem); padding: .7em 1.8em; border-radius: 99px; border: 0; background: var(--ink); color: #fff; cursor: pointer; }
+.ovt { font-size: clamp(.8rem, 1.6vw, 1rem); color: var(--muted); }
+.pbar { height: 8px; border-radius: 4px; background: var(--line); position: relative; cursor: pointer; }
+.pbar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--coral); border-radius: 4px; }
+.pbar u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--page); }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.b { font: inherit; font-size: .9rem; font-weight: 500; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.b:hover { border-color: var(--ink); }
+.b.p { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 700; }
+.b[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.b:focus-visible, .pbar:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+select { font: inherit; font-size: .9rem; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.time { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
+.scn { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.sb { font: inherit; font-size: .8rem; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; line-height: 1.3; }
+.sb b { display: block; color: var(--muted); font-size: .7rem; font-weight: 500; }
+.sb.on { background: var(--ink); color: #fff; border-color: var(--ink); } .sb.on b { color: #cbd5e1; }
+.sb:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.notice { font-size: .78rem; color: var(--muted); line-height: 1.55; }
+@media (max-width: 720px) { .scn { grid-template-columns: repeat(4, minmax(0, 1fr)); } .time { width: 100%; margin-left: 0; } }
+</style>
+
+<div class="wrap">
+  <div class="st">
+    <svg id="svg" viewBox="0 0 160 90" role="img" aria-label="배송기사 이탈 예측과 리텐션 정책 모션 리포트"></svg>
+    <div class="ov" id="ov"><button class="go" id="go">▶ 재생</button><div class="ovt">약 90초 · 자막과 배경음악이 함께 나옵니다</div></div>
+  </div>
+  <div class="pbar" id="pbar" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0"><i id="pfill"></i></div>
+  <div class="ctl">
+    <button class="b p" id="bplay">재생</button>
+    <button class="b" id="brestart">처음부터</button>
+    <label class="b" style="display:flex;gap:6px;align-items:center;padding:4px 10px">속도
+      <select id="spd"><option value="0.8">0.8×</option><option value="1" selected>1.0×</option><option value="1.2">1.2×</option></select></label>
+    <button class="b" id="bsub" aria-pressed="true">자막</button>
+    <button class="b" id="bmus" aria-pressed="true">배경음악</button>
+    <span class="time" id="time">0:00 / 1:30</span>
+  </div>
+  <div class="scn" id="scn"></div>
+  <p class="notice">본 분석은 시뮬레이션 데이터에 기반하며, 예측 및 정책 시나리오 결과가 실제 현장에서 동일하게 나타남을 보장하지 않습니다. 비용 수치와 ROI는 임시 가정에 따른 추정치입니다. 출처: 「배송기사 이탈 예측과 리텐션 정책 분석 보고서」. 교육용 자료이며 기업의 공식 홍보물이 아닙니다.</p>
+</div>
+
+<script>
+(function () {
+  var D = 90, NS = 'http://www.w3.org/2000/svg';
+  var svg = document.getElementById('svg'), $ = function (id) { return document.getElementById(id); };
+  var clamp = function (x, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, x)); };
+  var ease = function (x) { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
+  var pr = function (t, a, b) { return clamp((t - a) / (b - a)); };
+  var C = { ink: '#0F1B2D', muted: '#5A6B7F', coral: '#E5484D', teal: '#0E9F8E', blue: '#2563EB', amber: '#F59E0B', slate: '#CBD5E1', dark: '#64748B' };
+
+  var SC = [
+    { s: 0, e: 11, k: '01 · 문제', h: ['배송기사 4명 중 1명 이상이', '6개월 안에 떠납니다'], caps: [[0.6, 5.5, '점 하나는 배송기사 15명입니다.'], [5.5, 11, '3,000명 중 826명, 27.5%가 6개월 안에 그만뒀습니다.']] },
+    { s: 11, e: 22, k: '02 · 누가 떠나나', h: ['위탁 기사가 직고용보다', '약 1.8배 더 많이 떠납니다'], caps: [[1, 6, '위탁 기사의 6개월 이탈률은 37.5%입니다.'], [6, 11, '직고용은 20.3%로, 격차가 큽니다.']] },
+    { s: 22, e: 33, k: '03 · 근무 환경 ①  휴무', h: ['쉬는 날이 적을수록', '더 많이 떠납니다'], caps: [[1, 6, '주 1일만 쉬는 기사의 이탈률은 37.4%입니다.'], [6, 11, '주 3일 쉬는 기사는 18.0%로 절반 수준입니다.']], note: '※ 관찰된 연관성이며 원인이라고 단정할 수 없습니다' },
+    { s: 33, e: 43, k: '04 · 근무 환경 ②  면담', h: ['관리자 면담이 없으면', '이탈이 가장 높습니다'], caps: [[1, 5.5, '6개월간 면담이 한 번도 없던 기사의 이탈률은 39.7%입니다.'], [5.5, 10, '면담이 6회였던 기사는 14.1%로 낮습니다.']], note: '※ 관찰된 연관성이며 원인이라고 단정할 수 없습니다' },
+    { s: 43, e: 56, k: '05 · AI 예측', h: ['AI는 떠날 가능성이 높은 기사', '상위 10%를 먼저 찾아냅니다'], caps: [[1, 6, 'AI가 3,000명 중 위험 상위 10%, 300명을 골랐습니다.'], [6, 13, '이 집단의 실제 이탈률은 65.0%로, 전체 평균의 2.4배입니다.']] },
+    { s: 56, e: 68, k: '06 · 시뮬레이션', h: ['근무 환경을 함께 개선하면', '예측 이탈률이 18.7%까지 내려갑니다'], caps: [[1, 6.5, '휴무 +1일, 근무 −1시간, 면담 +2회를 모두 적용한 가정입니다.'], [6.5, 12, '모델의 예측값이며 실제 효과를 보장하지 않습니다.']], note: '※ 인과효과가 아닌 모델 예측치입니다' },
+    { s: 68, e: 81, k: '07 · 실행 방안', h: ['면담부터 시작하고,', '효과를 확인하며 넓힙니다'], caps: [[1, 6.5, '비용이 가장 작은 면담부터 시작합니다.'], [6.5, 13, '휴무는 비용을 확인한 뒤, 효과는 권역별 비교로 검증합니다.']] },
+    { s: 81, e: 90, k: '08 · 결론', h: [], caps: [[3.5, 9, '데이터로 위험을 먼저 찾고, 사람 중심의 관리로 이탈을 예방합니다.']] }
+  ];
+
+  var ids = 0;
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+  function tx(parent, x, y, size, txt, o) { o = o || {}; var e = el('text', { x: x, y: y, 'font-size': size, 'font-weight': o.w || 700, fill: o.fill || C.ink, 'text-anchor': o.a || 'start', 'letter-spacing': o.ls || 0 }, parent); e.textContent = txt; return e; }
+  function seeded(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  function shuffled(n, seed) { var r = seeded(seed), a = [], i; for (i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function fa(e, lt, a, d, dy) { var o = clamp((lt - a) / (d || 0.6)); e.setAttribute('opacity', o); e.setAttribute('transform', 'translate(0 ' + ((1 - ease(o)) * (dy === undefined ? 2.5 : dy)).toFixed(2) + ')'); return o; }
+
+  /* build scenes */
+  var G = [], X = [];
+  SC.forEach(function (c, i) {
+    var g = el('g', { opacity: 0, id: 'g' + i }); G.push(g); var x = {}; X.push(x);
+    if (i < 7) {
+      x.k = tx(g, 8, 10, 2.9, c.k, { fill: C.teal, w: 700, ls: 0.15 });
+      x.h = c.h.map(function (line, j) { return tx(g, 8, 19 + j * 8.2, 6.4, line, { w: 900 }); });
+    }
+    x.cap = tx(g, 80, 84.5, 3.7, '', { a: 'middle', w: 700 });
+    if (c.note) x.note = tx(g, 80, 89, 2.5, c.note, { a: 'middle', w: 500, fill: C.muted });
+    if (i === 0 || i === 4) {
+      /* dot grids */
+      x.dots = [];
+      var cols = i === 0 ? 25 : 18, rows = i === 0 ? 8 : 10, gx = i === 0 ? 8 : 8, sp = i === 0 ? 2.95 : 4.55, r = i === 0 ? 1.15 : 1.45, gy = i === 0 ? 38 : 33;
+      for (var n = 0; n < cols * rows; n++) x.dots.push(el('circle', { cx: gx + (n % cols) * sp + r, cy: gy + Math.floor(n / cols) * (i === 0 ? sp : 4.2) + r, r: r, fill: C.slate }, g));
+      if (i === 0) {
+        x.order = shuffled(200, 5);
+        x.big = tx(g, 150, 60, 17, '0.0%', { a: 'end', w: 900, fill: C.coral });
+        x.lab = tx(g, 150, 69, 3.4, '6개월 이탈률', { a: 'end', w: 700 });
+        x.lab2 = tx(g, 150, 74, 2.8, '조사 대상 기사 3,000명', { a: 'end', w: 500, fill: C.muted });
+        x.leg = el('g', {}, g);
+        el('circle', { cx: 9.2, cy: 33, r: 1.4, fill: C.coral }, x.leg); tx(x.leg, 12.5, 34.1, 2.9, '이탈', { w: 500 });
+        el('circle', { cx: 27.2, cy: 33, r: 1.4, fill: C.slate }, x.leg); tx(x.leg, 30.5, 34.1, 2.9, '재직', { w: 500 });
+      } else {
+        x.order = shuffled(180, 9); x.dots2 = [];
+        x.box = el('rect', { x: 104, y: 30, width: 48, height: 40, rx: 3, fill: 'none', stroke: C.teal, 'stroke-width': 0.8, 'stroke-dasharray': '2 1.5' }, g);
+        for (var m = 0; m < 20; m++) x.dots2.push(el('circle', { cx: 111 + (m % 5) * 8.5, cy: 38 + Math.floor(m / 5) * 7.5, r: 2, fill: C.slate }, g));
+        x.order2 = shuffled(20, 4);
+        x.boxl = tx(g, 128, 27.5, 2.7, 'AI가 고른 위험 상위 10%', { a: 'middle', w: 700, fill: C.teal });
+        x.big = tx(g, 128, 79, 9.5, '0.0%', { a: 'middle', w: 900, fill: C.coral });
+        x.lab = tx(g, 56, 79.5, 2.7, '나머지 90% (점 1개=15명)', { a: 'middle', w: 500, fill: C.muted });
+        x.lab3 = tx(g, 128, 82.5, 0.1, '', { a: 'middle' });
+      }
+    }
+    if (i === 1) {
+      x.rows = [['위탁', 37.5, C.coral, 40], ['직고용', 20.3, C.teal, 58]].map(function (d) {
+        var gr = el('g', {}, g); tx(gr, 8, d[3] + 8.2, 4.6, d[0], { w: 700 });
+        el('rect', { x: 38, y: d[3], width: 110, height: 12, rx: 1.5, fill: '#EDF1F6' }, gr);
+        var bar = el('rect', { x: 38, y: d[3], width: 0, height: 12, rx: 1.5, fill: d[2] }, gr);
+        var v = tx(gr, 0, d[3] + 9, 5.6, '', { w: 900, fill: d[2] }); return { g: gr, bar: bar, v: v, val: d[1] };
+      });
+      x.mult = tx(g, 150, 77, 5, '', { a: 'end', w: 900, fill: C.ink });
+    }
+    if (i === 2 || i === 3) {
+      var data = i === 2 ? [['주 1일 휴무', 37.4, C.coral], ['주 2일 휴무', 26.3, C.amber], ['주 3일 휴무', 18.0, C.teal]] : [['면담 0회', 39.7, C.coral], ['면담 3회', 22.3, C.amber], ['면담 6회', 14.1, C.teal]];
+      el('line', { x1: 20, x2: 140, y1: 66, y2: 66, stroke: C.slate, 'stroke-width': 0.5 }, g);
+      x.cols = data.map(function (d, j) {
+        var cx = 44 + j * 36, gr = el('g', {}, g);
+        var bar = el('rect', { x: cx - 13, y: 66, width: 26, height: 0, rx: 1.2, fill: d[2] }, gr);
+        var v = tx(gr, cx, 60, 6, '', { a: 'middle', w: 900, fill: d[2] });
+        tx(g, cx, 73, 3.6, d[0], { a: 'middle', w: 700 });
+        return { bar: bar, v: v, val: d[1] };
+      });
+    }
+    if (i === 5) {
+      var bd = [['현재', 27.4, C.dark], ['휴무 +1일', 23.5, C.blue], ['근무 −1시간', 24.8, C.blue], ['면담 +2회', 24.5, C.blue], ['세 가지 모두', 18.7, C.teal]];
+      x.hb = bd.map(function (d, j) {
+        var y = 32 + j * 9.4, gr = el('g', {}, g); tx(gr, 8, y + 5.2, 3.6, d[0], { w: j === 4 ? 900 : 700 });
+        el('rect', { x: 50, y: y, width: 100, height: 7, rx: 1, fill: '#EDF1F6' }, gr);
+        var bar = el('rect', { x: 50, y: y, width: 0, height: 7, rx: 1, fill: d[2] }, gr);
+        var v = tx(gr, 50, y + 5.6, 4.4, '', { a: 'start', w: 900, fill: d[2] });
+        return { g: gr, bar: bar, v: v, val: d[1] };
+      });
+    }
+    if (i === 6) {
+      var st = [['1단계 · 1~3개월', '1:1 면담 확대', '위험 상위 10% 중', '면담 0~1회 기사부터', C.teal], ['2단계 · 3~6개월', '휴무 +1일 시범', '1인당 비용이', '34만원 이내일 때 확대', C.blue], ['3단계 · 6개월 이후', '권역별 순차 도입', '도입 전후 이탈률을', '비교해 효과 검증', C.amber]];
+      x.cards = st.map(function (d, j) {
+        var cx = 8 + j * 50.7, gr = el('g', {}, g);
+        el('rect', { x: cx, y: 33, width: 46, height: 36, rx: 2.5, fill: '#fff', stroke: d[4], 'stroke-width': 0.9 }, gr);
+        el('rect', { x: cx, y: 33, width: 46, height: 8, rx: 2.5, fill: d[4] }, gr);
+        tx(gr, cx + 23, 38.8, 3.2, d[0], { a: 'middle', fill: '#fff' });
+        tx(gr, cx + 23, 52, 4.6, d[1], { a: 'middle', w: 900 });
+        tx(gr, cx + 23, 60, 3, d[2], { a: 'middle', w: 500, fill: C.muted });
+        tx(gr, cx + 23, 64.5, 3, d[3], { a: 'middle', w: 500, fill: C.muted });
+        if (j < 2) el('path', { d: 'M' + (cx + 47) + ' 51 l3 0 m-1.6 -1.6 l1.6 1.6 l-1.6 1.6', fill: 'none', stroke: C.ink, 'stroke-width': 0.7, 'stroke-linecap': 'round' }, gr);
+        return gr;
+      });
+      x.roi = tx(g, 80, 76.5, 3.2, '면담 정책 ROI +261% (6개월 1인당 5만원 등 임시 비용 가정에 따른 추정)', { a: 'middle', w: 500, fill: C.muted });
+    }
+    if (i === 7) {
+      x.t1 = tx(g, 80, 42, 12, '예측에서 예방으로', { a: 'middle', w: 900 });
+      x.t2 = tx(g, 80, 60, 4.6, 'AI 위험 예측  +  1:1 면담  +  근무환경 개선', { a: 'middle', w: 700, fill: C.teal });
+            x.bar = el('rect', { x: 70, y: 49, width: 20, height: 1, fill: C.coral }, g);
+    }
+  });
+  /* progress strip inside the stage */
+  var sb = el('rect', { x: 0, y: 89.2, width: 0, height: 0.8, fill: C.coral });
+
+  var btns = [], scn = $('scn');
+  SC.forEach(function (c, i) {
+    var b = document.createElement('button'); b.className = 'sb'; b.innerHTML = '<b>' + (i + 1) + '</b>' + ['문제', '누가', '휴무', '면담', 'AI 예측', '시뮬', '실행', '결론'][i];
+    b.onclick = function () { jump(c.s + 0.01, true); }; scn.appendChild(b); btns.push(b);
+    if (i > 0) { var u = document.createElement('u'); u.style.left = (c.s / D * 100) + '%'; $('pbar').appendChild(u); }
+  });
+
+  var subOn = true;
+  function sceneAt(t) { for (var i = SC.length - 1; i >= 0; i--) if (t >= SC[i].s) return i; return 0; }
+  var pct = function (v) { return v.toFixed(1) + '%'; };
+
+  function render(t) {
+    var cur = sceneAt(t), c = SC[cur], lt = t - c.s, x = X[cur], dur = c.e - c.s;
+    G.forEach(function (g, i) { var a = i === cur ? Math.min(clamp(lt / 0.4) || (cur === 0 ? 1 : 0), cur === 7 ? 1 : clamp((dur - lt) / 0.4)) : 0;  if (i === cur && cur === 0 && lt < 0.4) a = 1; g.setAttribute('opacity', a); g.style.display = a > 0 ? '' : 'none'; });
+    if (x.k) fa(x.k, lt, 0.1, 0.5, 0); if (x.h) x.h.forEach(function (h, j) { fa(h, lt, 0.3 + j * 0.35, 0.6); });
+    var capTxt = '', capO = 0;
+    c.caps.forEach(function (cp) { if (lt >= cp[0] && lt < cp[1]) { capTxt = cp[2]; capO = Math.min(clamp((lt - cp[0]) / 0.4), clamp((cp[1] - lt) / 0.3)); } });
+    x.cap.textContent = capTxt; x.cap.setAttribute('opacity', subOn ? capO : 0);
+    if (x.note) fa(x.note, lt, 1.5, 0.6, 0);
+    if (cur === 0) {
+      var p = ease(pr(lt, 1.8, 6)), n = Math.floor(55 * p + 1e-6), flip = {}; for (var q = 0; q < n; q++) flip[x.order[q]] = 1;
+      x.dots.forEach(function (d, i) { d.setAttribute('fill', flip[i] ? C.coral : C.slate); var o = pr(lt, 0.1 + (i % 25) * 0.012 + Math.floor(i / 25) * 0.05, 0.6 + (i % 25) * 0.012 + Math.floor(i / 25) * 0.05); d.setAttribute('opacity', o); });
+      x.big.textContent = pct(27.5 * p); fa(x.big, lt, 1.6, 0.4, 0); fa(x.lab, lt, 1.8, 0.5, 0); fa(x.lab2, lt, 2.2, 0.5, 0); fa(x.leg, lt, 0.8, 0.5, 0);
+    } else if (cur === 1) {
+      x.rows.forEach(function (r, j) { fa(r.g, lt, 0.5 + j * 0.8, 0.5, 0); var p = ease(pr(lt, 1 + j * 1.0, 3.2 + j * 1.0)); r.bar.setAttribute('width', (r.val / 50 * 110 * p).toFixed(2)); r.v.setAttribute('x', 38 + r.val / 50 * 110 * p + 2); r.v.textContent = pct(r.val * p); });
+      x.mult.textContent = '37.5 ÷ 20.3 ≈ 1.8배'; fa(x.mult, lt, 6.2, 0.6, 0);
+    } else if (cur === 2 || cur === 3) {
+      x.cols.forEach(function (cl, j) { var p = ease(pr(lt, 0.6 + j * 0.7, 2.6 + j * 0.7)); var h = cl.val * 0.72 * p; cl.bar.setAttribute('y', 66 - h); cl.bar.setAttribute('height', h); cl.v.setAttribute('y', 66 - h - 2.5); cl.v.textContent = pct(cl.val * p); cl.v.setAttribute('opacity', clamp((lt - 0.6 - j * 0.7) / 0.3)); });
+    } else if (cur === 4) {
+      x.dots.forEach(function (d, i) { d.setAttribute('opacity', pr(lt, 0.1 + (i % 18) * 0.015, 0.6 + (i % 18) * 0.015)); });
+      var b = clamp((lt - 1) / 0.6); x.box.setAttribute('opacity', b); x.boxl.setAttribute('opacity', b); x.dots2.forEach(function (d) { d.setAttribute('opacity', b); });
+      var p2 = ease(pr(lt, 6, 9.5)), n1 = Math.floor(42 * p2 + 1e-6), n2 = Math.floor(13 * p2 + 1e-6), f1 = {}, f2 = {}, k;
+      for (k = 0; k < n1; k++) f1[x.order[k]] = 1; for (k = 0; k < n2; k++) f2[x.order2[k]] = 1;
+      x.dots.forEach(function (d, i) { d.setAttribute('fill', f1[i] ? C.coral : C.slate); });
+      x.dots2.forEach(function (d, i) { d.setAttribute('fill', f2[i] ? C.coral : C.slate); });
+      x.big.textContent = pct(65 * p2); x.big.setAttribute('opacity', clamp((lt - 5.8) / 0.4)); x.lab.setAttribute('opacity', clamp((lt - 5.8) / 0.4));
+    } else if (cur === 5) {
+      x.hb.forEach(function (r, j) { fa(r.g, lt, 0.4 + j * 0.3, 0.4, 0); var p = ease(pr(lt, 0.8 + j * 0.45, 2.8 + j * 0.45)); if (j === 4) p = ease(pr(lt, 3.4, 5.6)); r.bar.setAttribute('width', (r.val / 27.4 * 84 * p).toFixed(2)); r.v.setAttribute('x', 50 + r.val / 27.4 * 84 * p + 2); r.v.textContent = pct(r.val * p); r.v.setAttribute('opacity', p > 0.05 ? 1 : 0); if (j === 4 && lt < 3.0) r.g.setAttribute('opacity', 0.35 * clamp((lt - 0.4 - j * 0.3) / 0.4)); });
+    } else if (cur === 6) {
+      x.cards.forEach(function (g, j) { fa(g, lt, 0.5 + j * 1.0, 0.6); }); fa(x.roi, lt, 4.5, 0.6, 0);
+    } else {
+      fa(x.t1, lt, 0.3, 0.8); x.bar.setAttribute('opacity', clamp((lt - 1) / 0.5)); fa(x.t2, lt, 1.4, 0.7);
+    }
+    sb.setAttribute('width', (t / D * 160).toFixed(2));
+    $('pfill').style.width = (t / D * 100) + '%'; $('pbar').setAttribute('aria-valuenow', Math.round(t));
+    var s = Math.floor(t); $('time').textContent = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60) + ' / 1:30';
+    if (cur !== shown) { shown = cur; btns.forEach(function (b2, i) { b2.classList.toggle('on', i === cur); }); }
+  }
+  var shown = -1;
+
+  /* soft background music, synthesized (no file) */
+  var ac = null, master = null, musicOn = true, timer = 0, step = 0, nextT = 0;
+  var N = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+  var PROG = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]];
+  function tone(f, w, d, type, v, a) { var o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, w); g.gain.linearRampToValueAtTime(v, w + a); g.gain.exponentialRampToValueAtTime(0.0001, w + d); o.connect(g); g.connect(master); o.start(w); o.stop(w + d + 0.05); }
+  function startMusic() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { var AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); master = ac.createGain(); master.gain.value = musicOn ? 0.7 : 0; master.connect(ac.destination); } catch (e) { ac = null; return; }
+    nextT = ac.currentTime + 0.1; step = 0;
+    timer = setInterval(function () {
+      if (!ac || ac.state !== 'running') return;
+      while (nextT < ac.currentTime + 0.4) {
+        var ch = PROG[Math.floor(step / 8) % 4];
+        if (step % 8 === 0) { ch.forEach(function (m) { tone(N(m), nextT, 4.2, 'sine', 0.05, 0.8); }); tone(N(ch[0] - 24), nextT, 3.6, 'sine', 0.12, 0.05); }
+        tone(N(ch[step % 3] + 12), nextT, 0.6, 'triangle', 0.035, 0.01);
+        step++; nextT += 0.5;
+      }
+    }, 100);
+  }
+
+  /* clock */
+  var t = 0, playing = false, last = 0, speed = 1, resting = true;
+  function frame(now) { if (playing) { t = Math.max(0, t + clamp((now - last) / 1000, 0, 0.1) * speed); if (t >= D) { t = D - 0.001; playing = false; $('bplay').textContent = '다시 재생'; } } last = now; render(t); requestAnimationFrame(frame); }
+  function play() { if (resting) { t = 0; resting = false; } if (t >= D - 0.01) t = 0; $('ov').hidden = true; startMusic(); if (ac && ac.state === 'suspended') ac.resume(); playing = true; last = performance.now(); $('bplay').textContent = '일시정지'; }
+  function pause() { playing = false; if (ac) ac.suspend(); $('bplay').textContent = '이어서 재생'; }
+  function jump(x, andPlay) { resting = false; t = clamp(x, 0, D - 0.01); if (andPlay && !playing) play(); }
+  $('go').onclick = function () { t = 0; play(); };
+  $('bplay').onclick = function () { playing ? pause() : play(); };
+  $('brestart').onclick = function () { t = 0; resting = false; play(); };
+  $('spd').onchange = function () { speed = parseFloat(this.value); };
+  $('bsub').onclick = function () { subOn = !subOn; this.setAttribute('aria-pressed', subOn); };
+  $('bmus').onclick = function () { musicOn = !musicOn; this.setAttribute('aria-pressed', musicOn); if (master) master.gain.value = musicOn ? 0.7 : 0; };
+  $('pbar').onclick = function (e) { var r = this.getBoundingClientRect(); jump(((e.clientX - r.left) / r.width) * D, false); };
+  $('pbar').onkeydown = function (e) { if (e.key === 'ArrowRight') jump(t + 3, false); if (e.key === 'ArrowLeft') jump(t - 3, false); };
+  document.addEventListener('keydown', function (e) { if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return; if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); } });
+
+  t = 7.5; render(t); requestAnimationFrame(frame);
+})();
+</script>
